@@ -1,0 +1,141 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2868
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 # TASK: LinkedIn Job Analysis and Personalized Suitability Ranking\
+\
+## OBJECTIVE\
+Analyze job postings published on LinkedIn that match the candidate's professional \
+profile, generate a suitability ranking based on their CV, and produce a professional \
+PDF with the results deposited in the user's Downloads folder.\
+\
+---\
+\
+## PHASE 1 \'97 MARKET SKILLS ANALYSIS (optional, if not already available)\
+\
+1. Access LinkedIn (must already be open with an active session in the browser).\
+2. Search for job postings using the candidate's target area keyword \
+   (e.g., "Artificial Intelligence", "Data Engineering", "Cybersecurity", etc.) \
+   in the specified geographic location.\
+3. Extract job IDs from the page HTML using the regex pattern:\
+   "urn:li:fs_normalized_jobPosting:(\\d+)"\
+4. For each ID, retrieve the full job description via LinkedIn's internal API:\
+   GET /voyager/api/jobs/jobPostings/\{ID\}\
+   Required headers:\
+     - accept: application/vnd.linkedin.normalized+json+2.1\
+     - x-restli-protocol-version: 2.0.0\
+     - csrf-token: <value of the JSESSIONID cookie without quotes>\
+   To obtain the CSRF token, run in the browser console:\
+     document.cookie.match(/JSESSIONID="?([^";]+)"?/)[1]\
+5. Consolidate all skills, technologies, and competencies mentioned across postings.\
+6. Generate a PDF with the market skills analysis and deposit it in ~/Downloads.\
+\
+---\
+\
+## PHASE 2 \'97 CV SUITABILITY RANKING\
+\
+### REQUIRED INPUT\
+- Candidate's CV in PDF format (uploaded by the user)\
+- Search criteria:\
+  * Target role keywords (e.g., "Senior Data Engineer" OR "Data Architect")\
+  * Location or work mode (e.g., remote, on-site, LATAM, global)\
+  * Minimum target salary (e.g., >$4,000 USD/month)\
+  * Minimum suitability threshold (e.g., \uc0\u8805 70%)\
+\
+### EXECUTION STEPS\
+\
+**LinkedIn Search:**\
+1. Run 2 LinkedIn Jobs searches with complementary role keywords.\
+2. Navigate at least 2 pages per search (parameters `start=0`, `start=25`).\
+3. Extract all job IDs found (target: 15\'9625 jobs).\
+4. Download the full description of each job via the Voyager API.\
+\
+**Suitability Evaluation:**\
+For each job, evaluate the match against the CV using 5 weighted dimensions:\
+\
+| Dimension               | Weight | Criterion                                                      |\
+|-------------------------|--------|----------------------------------------------------------------|\
+| Technical Skills        |  40%   | CV tech stack vs. role requirements                            |\
+| Seniority / Experience  |  20%   | Years of experience and role level (Senior/Lead/Architect)     |\
+| Domain / Industry       |  15%   | Affinity between job industry and candidate's background       |\
+| Soft Skills / Leadership|  15%   | Team management, stakeholder communication, distributed work   |\
+| Language                |  10%   | English or other required languages vs. candidate's level      |\
+\
+Maximum score: 100 points. Only include jobs at or above the defined threshold.\
+\
+**Salary Filter:**\
+- If salary is published: verify it exceeds the stated minimum.\
+- If not published (common in LATAM): estimate the range based on company type,\
+  role level, and regional market, and flag with a symbol:\
+  \uc0\u10003  Likely above threshold | \u9888  Uncertain, verify | \u10007  Likely below threshold\
+\
+---\
+\
+## PHASE 3 \'97 PDF GENERATION\
+\
+Generate a professional PDF in the specified language with the following structure:\
+\
+1. **Cover / Header**\
+   - Candidate name, document title, date, applied criteria\
+\
+2. **Candidate Profile** (summary table)\
+   - Name, current title, years of experience, tech stack, languages, salary target\
+\
+3. **Methodology** (table of the 5 dimensions with descriptions)\
+\
+4. **Executive Summary** (table of all jobs that passed the filter)\
+   - Columns: #, Position/Company, % Suitability, Salary, Priority (High/Medium)\
+\
+5. **Detailed Job Cards** (one per offer, sorted highest to lowest %)\
+   - Header with title, company, work mode, % suitability\
+   - Visual progress bar\
+   - Dimension breakdown (5 bars)\
+   - Salary indicator with estimate\
+   - Direct URL to the LinkedIn posting\
+   - \uc0\u9989  Profile strengths for that position (3\'965 bullet points)\
+   - \uc0\u9888 \u65039  Gaps to consider (2\'963 bullet points)\
+   - Conclusion and recommended action\
+\
+6. **Excluded Jobs** (table with reason for exclusion)\
+\
+7. **Strategic Recommendations** (6 prioritized concrete actions)\
+\
+**Technical:** Generate with Python + ReportLab.\
+Save to: /sessions/.../mnt/Downloads/Suitability_Ranking_LinkedIn_\{Name\}.pdf\
+\
+---\
+\
+## IMPORTANT TECHNICAL NOTES\
+\
+- LinkedIn's CSRF token is extracted from the JSESSIONID cookie:\
+  document.cookie.match(/JSESSIONID="?([^";]+)"?/)[1]\
+  Use it directly as the value of the `csrf-token` header (without quotes).\
+\
+- XHR calls to the Voyager API must be synchronous (xhr.open(..., false)) \
+  inside javascript_tool to avoid issues with async/await.\
+\
+- If a browser tab expires, use tabs_context_mcp with createIfEmpty=true \
+  to obtain a new valid tab ID.\
+\
+- Loops containing the CSRF token as a string literal may be blocked by the \
+  MCP security filter. Run one call per job ID if necessary.\
+\
+- The output path must use the mounted user directory path \
+  (/sessions/.../mnt/Downloads/) and NOT relative paths like ~/Downloads/.\
+\
+---\
+\
+## EXAMPLE INPUT PARAMETERS\
+\
+Candidate: [Full name]\
+Target title: Senior Data Engineer / Data Architect\
+Search keywords 1: "Senior Data Engineer" OR "Data Architect" OR "ETL Architect" OR "Azure Data Engineer"\
+Search keywords 2: "Analytics Engineer" OR "Data Platform Engineer" OR "Power BI" OR "ETL Engineer"\
+Location: Latin America (or Global, or specific country)\
+Work mode: Remote (f_WT=2) or any\
+Minimum salary: $4,000 USD/month\
+Minimum suitability: 70%\
+PDF language: English}
